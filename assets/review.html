@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taionis · 本地复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#152842;font:15px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1220px;margin:auto;padding:20px 28px 50px}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{font-weight:680;font-size:20px;border-bottom:1px solid #d5deeb;padding-bottom:18px}header img{width:39px;border-radius:11px}small{color:#60738d;font-size:13px;font-weight:450}header small{margin-left:auto}h1{font-size:clamp(22px,3vw,31px);margin:18px 0 12px}button,select{font:inherit;cursor:pointer;padding:7px 14px;border:1px solid #d6e0ee;border-radius:8px;color:#234877;background:white;max-width:100%}#go{background:#1b54e8;color:white;border:0}progress{flex:1;accent-color:#1b54e8;height:9px}.pair,.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}figure,article,aside{margin:0;border:1px solid #dfe6f0;border-radius:14px;padding:17px;background:white}figure img{display:block;width:100%;margin-top:12px;max-height:520px;object-fit:contain;cursor:zoom-in}figure:only-child{grid-column:1/-1}figure:only-child img{max-height:615px}article{max-height:360px;overflow:auto;position:relative;padding:12px}article button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-color:transparent;overflow-wrap:anywhere}button.active{background:#eff5ff;border-color:#b1ccfe}em{margin-left:auto;font-style:normal;font-size:12px;color:white;padding:2px 9px;border-radius:5px;flex-shrink:0}em:before{content:"↖ ";font-weight:bold}aside{overflow-wrap:anywhere}aside p{margin:7px 0}#detail{color:#204894;white-space:pre-wrap}dialog{border:none;border-radius:12px;max-width:96vw;padding:12px}dialog img{max-width:92vw;max-height:88vh;cursor:zoom-out}dialog::backdrop{background:#152842b3}@media(max-width:750px){.pair,.details{grid-template-columns:1fr}main{padding:14px}}
+</style>
+<main><header><img src="LOGO_URI"><span id="brand"></span><small>太元　/　本地复核</small></header>
+<h1 id="title"></h1><div class="row"><button id="go">播放过程</button><select id="pick"></select><progress id="bar"></progress><small id="count"></small></div>
+<div class="pair" id="pair"></div><div class="details"><article id="list"></article><aside><b id="where"></b><p id="detail"></p><div id="notes"></div></aside></div>
+<dialog id="zoom"><img id="large"></dialog></main>
+<script>
+const data=PAYLOAD_JSON,$=id=>document.getElementById(id),steps=data.steps,groups=new Map(),colors=['#2360ca','#b35265','#168376','#7047a1','#b26c18'];
+function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
+$('brand').textContent=data.name;$('title').textContent=data.subtitle;$('bar').max=steps.length||1;
+let index=0,clock,done=false;
+const nodes=steps.map(([role,name,info,pair],i)=>{let b=add($('list'),'button','');add(b,'small',String(i+1).padStart(2,'0'));add(b,'span',name);if(!groups.has(role))groups.set(role,[]);groups.get(role).push(i);b.onclick=()=>{stop();show(i)};return b});
+const cursors=[...groups].map(([r,items],k)=>{let e=document.createElement('em');e.textContent=r;e.style.background=colors[k%colors.length];return [items,e]});
+data.notes.forEach(t=>add($('notes'),'p',t));
+data.pairs.forEach(([title],i)=>add($('pick'),'option',title).value=i);
+$('pick').hidden=data.pairs.length<2;
+function compare(i){if(!data.pairs[i])return;$('pick').value=i;$('pair').replaceChildren();data.pairs[i].slice(1).forEach((src,k)=>{if(!src)return;let fig=add($('pair'),'figure','');add(fig,'b',k?'生成结果':'参考样本');let img=add(fig,'img','');img.src=src;img.onclick=()=>{$('large').src=src;$('zoom').showModal()}})}
+$('zoom').onclick=()=>$('zoom').close();$('pick').onchange=()=>{stop();let v=Number($('pick').value);compare(v);let k=steps.findIndex(s=>s[3]===v);if(k>=0)show(k)};
+function show(i){if(!steps[i])return;nodes[index]?.classList.remove('active');index=i;const b=nodes[i];b.classList.add('active');$('list').scrollTop=Math.max(0,b.offsetTop-80);$('where').textContent=steps[i][1];$('detail').textContent=steps[i][2];$('bar').value=i+1;$('count').textContent=(i+1)+' / '+steps.length;
+cursors.forEach(([arr,e])=>{let j=arr.find(x=>x>=i);e.remove();if(j!==undefined){nodes[j].appendChild(e);e.style.opacity=j===i?1:.7}});
+if(steps[i][3]!=null&&Number($('pick').value)!==steps[i][3])compare(steps[i][3]);if(steps[i][3]===null&&data.pairs.length>1){$('pair').replaceChildren();$('pick').selectedIndex=-1}}
+function stop(){clearInterval(clock);clock=null;$('go').textContent='播放过程'}
+$('go').onclick=()=>{if(clock)return stop();if(index>=steps.length-1)show(0);$('go').textContent='暂停';clock=setInterval(()=>index===steps.length-1?stop():show(index+1),850)}
+compare(0);show(0);
+window.advance=(i,state)=>{show(i);if(state!=='working'){done=true;$('title').textContent=state==='done'?'处理完成，请查看复核报告':'处理已中断'}};
+if(location.pathname.endsWith('/live.html')){$('go').hidden=true;function poll(){if(done)return;let s=document.createElement('script');s.src='state.js?t='+Date.now();s.onload=s.onerror=()=>{s.remove();setTimeout(poll,130)};document.body.appendChild(s)}poll()}
+</script></html>

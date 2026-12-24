@@ -1,0 +1,7 @@
+# PDF-Word input and review
+
+Read pages[].lines[].text, font, size in points, bold, RGB color, and box [left,top,right,bottom] in page points. Rectangular tables live in tables[].cells. Assign missing rows manually only where visible. The writer emits a flow document with approximate line positions. Ruled table cells are editable, merged cells and complicated columns may need manual work. Math and vector graphics are not reconstructed as equations or curves. Use --pages 1,3,4 for a subset of a PDF. Page numbers start at 1. For scanned pages the default is local macOS Vision with Swift, or Tesseract on PATH with installed language packs. Use --ocr tesseract --lang chi_sim+eng for Chinese with English. Use --ocr none for manual transcription from visible pixels. Correct OCR case, punctuation, signs and line boundaries before accepting results. If you cannot see a scan and no text is available, ask for a readable source.
+
+## Verification
+
+The inspect plan is UTF-8 JSON. Use an existing source file, a separate plan copy and a new output directory per build. Only run plans created locally for the current task. A digest check detects later changes to the main input and exported files. Re-inspect if any supporting input changes. LibreOffice renders the first twelve pages when installed and requested. Its line breaks, font substitution and formula behavior may differ from Microsoft Office and WPS. Browser review is local. For the live view only, live.html reads state.js in its own directory.
